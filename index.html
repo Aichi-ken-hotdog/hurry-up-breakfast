@@ -284,6 +284,11 @@
   }
   .mini:hover { background: rgba(255, 207, 122, 0.1); }
   .menu-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .key-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .key-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
+  .key-row .key-name { font-size: 13px; }
+  .key-btn { min-width: 74px; padding: 5px 12px; border-radius: 8px; border: 1px solid rgba(255, 208, 130, 0.4); background: rgba(240, 176, 74, 0.12); color: #ffd27a; font: inherit; font-size: 12px; cursor: pointer; }
+  .key-btn.listening { border-color: #ffd27a; background: rgba(240, 176, 74, 0.25); }
   .menu-item {
     pointer-events: auto; cursor: pointer; text-align: left; font-family: inherit;
     display: flex; flex-direction: column; gap: 4px; padding: 14px 16px;
@@ -517,7 +522,7 @@
   <div id="tips" class="card">
     <div><b>WASD</b> 移动 · <b>Shift</b> 冲刺</div>
     <div><b>E</b> 互动：食材 / 备餐 / 交付 / 音箱</div>
-    <div><b>Q</b> 投掷 · <b>空格</b> 跳跃 · <b>F</b> 后空翻 · <b>1–4</b> 跳舞</div>
+    <div><b>Q</b> 投掷 · <b>空格</b> 跳跃 · <b>F</b> 后空翻 · <b>1–5</b> 跳舞（可改键）</div>
     <div><b>Esc / P</b> 暂停</div>
     <div id="menu-tips">豆浆 3 元 · 包子 3 元 · 油条 2 元 · 茶叶蛋 2 元</div>
     <button id="btn-ach" class="ach-btn" title="查看成就">成就 <b id="ach-badge">0/12</b></button>
@@ -541,7 +546,7 @@
       <div class="start-left">
         <div class="logo-tag">HUNAO BREAKFAST · THREE.JS 垂直切片</div>
         <h1 class="logo">胡闹早餐</h1>
-        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.9.7 · 一局 2 / 3 / 5 分钟</div>
+        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.9.8 · 一局 2 / 3 / 5 分钟</div>
         <p id="start-desc">六点四十五，卷帘门拉开。四口锅、一个窗口、一条街的困意——都等着你喂饱。</p>
         <div class="steps">
           <div class="step"><b>01 备料</b><span>先做一批</span><em>按 E 开锅</em></div>
@@ -555,7 +560,7 @@
           <div class="ctrl"><span class="key">Q</span> 移动中把食物投向垃圾桶</div>
           <div class="ctrl"><span class="key">Space</span> 跳跃</div>
           <div class="ctrl"><span class="key">F</span> 后空翻</div>
-          <div class="ctrl"><span class="key">1 2 3 4</span> 跳舞（再按停下）</div>
+          <div class="ctrl"><span class="key">1 2 3 4 5</span> 跳舞（再按停下，可改键）</div>
           <div class="ctrl"><span class="key">Esc / P</span> 暂停</div>
         </div>
         <div class="audio-row" id="start-audio">
@@ -564,7 +569,7 @@
           <span class="audio-val" id="music-volume-label">45%</span>
         </div>
         <div class="actions">
-          <span class="fine">v0.9.7 · 自动存档 + 手动存档</span>
+          <span class="fine">v0.9.8 · 自动存档 + 手动存档</span>
         </div>
       </div>
       <div class="start-right">
@@ -579,6 +584,7 @@
             <button class="menu-item primary" id="btn-new"><b>开始新营业</b><span>先选摊位，再选难度，从头干起</span></button>
             <button class="menu-item" id="btn-story"><b>背景故事</b><span>奶蛙为什么会在早餐店：世界观、来由与结局</span></button>
             <button class="menu-item" id="btn-ach-menu"><b>成就</b><span>开门大吉、千单老店、豆浆油条 CP：14 项等你解锁</span></button>
+            <button class="menu-item" id="btn-keys"><b>按键设置</b><span>五种跳舞动作：把 1–5 改成你顺手的键</span></button>
             <button class="menu-item" id="btn-saves"><b>存档管理</b><span>自动存档 + 3 个手动存档：读取或删除</span></button>
           </div>
           <div class="goal">
@@ -625,6 +631,14 @@
             <button class="btn ghost" id="btn-story-cancel">取消</button>
           </div>
           <p class="fine">故事只存在这台浏览器的本地存储里，不会上传；随时可以改回默认。</p>
+        </div>
+        <div class="pane hidden" id="pane-keys">
+          <div class="pane-head"><span class="pane-step">按键设置 · 跳舞</span><button class="mini" id="btn-keys-back">返回</button></div>
+          <div class="key-list" id="key-list"></div>
+          <p class="fine" id="key-note">点右边的键位再按任意键即可改绑；Esc 取消。默认是数字键 1–5。</p>
+          <div class="actions">
+            <button class="btn ghost" id="btn-keys-reset">恢复默认 1–5</button>
+          </div>
         </div>
         </div>
       </div>
