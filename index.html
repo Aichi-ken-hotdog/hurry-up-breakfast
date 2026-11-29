@@ -444,6 +444,22 @@
   #dirty { font-size: 11px; color: #9fe08a; letter-spacing: 0.04em; }
   #dirty.on { color: #ff9d8c; }
   .panel-pause { width: min(520px, 92vw); }
+  .char-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+  .chars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .char-card {
+    display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px 7px;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px; color: var(--ink); font: inherit; cursor: pointer; text-align: center;
+  }
+  .char-card .char-avatar {
+    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(240, 176, 74, 0.16); color: #ffd27a; font-size: 13px; font-weight: 700;
+  }
+  .char-card b { font-size: 12px; font-weight: 600; }
+  .char-card .char-sub { font-size: 10px; color: var(--muted); line-height: 1.2; }
+  .char-card.selected { border-color: rgba(255, 208, 130, 0.85); background: rgba(240, 176, 74, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 208, 130, 0.25); }
+  .char-card.locked { opacity: 0.55; }
+  .char-card.locked .char-avatar { background: rgba(255, 255, 255, 0.06); color: var(--muted); }
   .audio-row { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; font-size: 12px; color: var(--muted); }
   .audio-toggle {
     flex: 0 0 auto; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 208, 130, 0.28);
@@ -525,7 +541,7 @@
       <div class="start-left">
         <div class="logo-tag">HUNAO BREAKFAST · THREE.JS 垂直切片</div>
         <h1 class="logo">胡闹早餐</h1>
-        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.9.4 · 一局 2 / 3 / 5 分钟</div>
+        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.9.7 · 一局 2 / 3 / 5 分钟</div>
         <p id="start-desc">六点四十五，卷帘门拉开。四口锅、一个窗口、一条街的困意——都等着你喂饱。</p>
         <div class="steps">
           <div class="step"><b>01 备料</b><span>先做一批</span><em>按 E 开锅</em></div>
@@ -548,7 +564,7 @@
           <span class="audio-val" id="music-volume-label">45%</span>
         </div>
         <div class="actions">
-          <span class="fine">v0.9.4 · 自动存档 + 手动存档</span>
+          <span class="fine">v0.9.7 · 自动存档 + 手动存档</span>
         </div>
       </div>
       <div class="start-right">
@@ -557,10 +573,12 @@
             <button class="btn" id="btn-continue">继续上次营业</button>
             <span id="save-meta"></span>
           </div>
+          <div class="char-head"><span>选择店主</span><span class="fine" id="char-note">当前：奶娃</span></div>
+          <div class="chars" id="chars"></div>
           <div class="menu-list">
             <button class="menu-item primary" id="btn-new"><b>开始新营业</b><span>先选摊位，再选难度，从头干起</span></button>
             <button class="menu-item" id="btn-story"><b>背景故事</b><span>奶蛙为什么会在早餐店：世界观、来由与结局</span></button>
-            <button class="menu-item" id="btn-ach-menu"><b>成就</b><span>开门大吉、千单老店、豆浆油条 CP：12 项等你解锁</span></button>
+            <button class="menu-item" id="btn-ach-menu"><b>成就</b><span>开门大吉、千单老店、豆浆油条 CP：14 项等你解锁</span></button>
             <button class="menu-item" id="btn-saves"><b>存档管理</b><span>自动存档 + 3 个手动存档：读取或删除</span></button>
           </div>
           <div class="goal">
