@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <link rel="icon" href="data:," />
 <title>胡闹早餐 · 巷口早餐生存记（Three.js 垂直切片）</title>
 <style>
@@ -19,13 +19,17 @@
     --bad: #e0604f;
   }
   * { box-sizing: border-box; }
-  html, body {
+  html {
     margin: 0; height: 100%; overflow: hidden; background: #191310;
+  }
+  body {
+    margin: 0; height: 100%; height: 100dvh; overflow: hidden; background: #191310;
     font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
     color: var(--ink); user-select: none; -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none; -webkit-tap-highlight-color: transparent;
   }
   #app { position: fixed; inset: 0; }
-  canvas { display: block; }
+  canvas { display: block; touch-action: none; }
   #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
   .card {
     background: var(--panel);
@@ -142,6 +146,7 @@
     background: radial-gradient(circle at 50% 35%, rgba(60, 38, 24, 0.72), rgba(12, 8, 6, 0.92));
     backdrop-filter: blur(4px);
   }
+  .screen.hidden { display: none !important; }
   #screen-start {
     background-image:
       linear-gradient(180deg, rgba(14, 9, 6, 0.28), rgba(12, 8, 5, 0.58)),
@@ -476,12 +481,51 @@
   .pause-actions { display: flex; flex-direction: column; gap: 10px; margin: 18px 0 12px; }
   .pause-tip { text-align: center; }
   #screen-save { z-index: 40; }
+  /* ---- 小店升级 ---- */
+  .coin-badge {
+    display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px;
+    font-style: normal; font-size: 11px; letter-spacing: 0.04em; vertical-align: 2px;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 208, 130, 0.28); color: #c9a26a;
+  }
+  .coin-badge.rich { color: #f6d089; border-color: rgba(255, 192, 92, 0.55); background: rgba(255, 176, 74, 0.12); }
+  #screen-shop { z-index: 45; }
+  .panel-shop { width: min(760px, 94vw); max-height: 92vh; display: flex; flex-direction: column; }
+  .shop-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .shop-balance { display: flex; align-items: baseline; gap: 12px; margin: 6px 0 12px; }
+  .shop-balance b { font-size: 22px; color: #f6d089; letter-spacing: 0.04em; }
+  .shop-balance span { font-size: 12px; color: #a8937a; }
+  .shop-regions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .shop-region {
+    padding: 5px 11px; border-radius: 999px; font: inherit; font-size: 12px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); color: #cbb79c;
+  }
+  .shop-region.selected { border-color: rgba(255, 192, 92, 0.65); color: #f6d089; background: rgba(255, 176, 74, 0.14); }
+  .shop-tabs { display: flex; gap: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 10px; }
+  .shop-tab {
+    flex: 1 1 auto; padding: 9px 0; font: inherit; font-size: 13px; cursor: pointer; color: #a8937a;
+    background: none; border: 0; border-bottom: 2px solid transparent;
+  }
+  .shop-tab.selected { color: #f6d089; border-bottom-color: #f0b04a; }
+  .shop-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
+  .shop-row {
+    display: flex; align-items: center; gap: 14px; padding: 12px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .shop-info { flex: 1 1 auto; min-width: 0; }
+  .shop-title { font-size: 14px; color: #f0dfc6; letter-spacing: 0.04em; }
+  .shop-title .lv { font-style: normal; font-size: 11px; color: #8d7b6a; margin-left: 6px; }
+  .shop-desc { font-size: 12px; color: #a8937a; margin-top: 2px; }
+  .shop-stat { font-size: 12px; color: #c9a26a; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .shop-buy { flex: 0 0 auto; min-width: 132px; font-size: 12px; padding: 8px 12px; }
+  .shop-buy.confirm { border-color: rgba(255, 120, 90, 0.7); color: #ffb59c; }
+  .shop-empty { padding: 26px 4px; font-size: 13px; color: #a8937a; line-height: 1.9; }
+
   @media (max-height: 700px) {
     .panel-start { max-height: 94vh; overflow-y: auto; padding: 18px 26px; }
     .start-grid { min-height: 0; }
   }
   @media (max-width: 860px) {
-    .start-grid { grid-template-columns: 1fr; gap: 22px; min-height: 0; }
+    .start-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; min-height: 0; align-items: stretch; }
     .panel-start h1.logo { font-size: 58px; }
     .panel-start {
       padding: 24px 22px; max-height: 92vh; overflow: auto;
@@ -490,6 +534,20 @@
     }
     .start-left { padding: 0; background: none; }
     .start-right > .pane:not(.hidden) { padding: 16px 16px; }
+  }
+  /* 手机横屏：标题与操作菜单左右并排，右边菜单自己滚动 */
+  @media (max-height: 520px) {
+    .screen { padding: 8px; }
+    .panel-start { width: min(1000px, 98vw); padding: 8px 14px; max-height: none; overflow: visible; }
+    .start-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-height: 0; align-items: stretch; }
+    .panel-start h1.logo { font-size: 34px; margin: 4px 0 2px; }
+    .logo-tag { font-size: 10px; }
+    .panel-start .logo-sub { font-size: 11px; margin-bottom: 8px; }
+    .panel-start .controls, .panel-start .goal { display: none; }
+    .panel-start .menu-item { padding: 8px 12px; }
+    .panel-start .menu-item b { font-size: 14px; }
+    .panel-start .menu-item span { font-size: 11px; }
+    .start-right > .pane:not(.hidden) { max-height: calc(100dvh - 26px); overflow-y: auto; }
   }
   @media (max-width: 720px) {
     #tips { display: none; }
@@ -502,6 +560,101 @@
     .ticket { padding: 8px 9px; }
     #orders { gap: 6px; }
     #stats { min-width: 150px; padding: 9px 11px; }
+  }
+
+  /* ---- 触控模式（body.touch）---- */
+  #touch { position: absolute; inset: 0; display: none; pointer-events: none; }
+  body.touch #touch { display: block; }
+  #touch button { pointer-events: auto; touch-action: none; font-family: inherit; }
+  #stick-wrap {
+    position: absolute; left: max(20px, env(safe-area-inset-left));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    width: 132px; height: 132px; pointer-events: auto; touch-action: none;
+  }
+  #stick-base {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: rgba(28, 20, 14, 0.5); border: 1px solid rgba(255, 208, 130, 0.35);
+  }
+  #stick-knob {
+    position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px;
+    border-radius: 50%; background: rgba(255, 207, 122, 0.72); border: 1px solid rgba(255, 236, 200, 0.9);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+  #touch-sprint {
+    position: absolute; left: calc(max(20px, env(safe-area-inset-left)) + 148px);
+    bottom: calc(max(20px, env(safe-area-inset-bottom)) + 8px);
+    width: 56px; height: 56px; border-radius: 50%; font-size: 13px;
+    color: var(--gold); background: rgba(35, 24, 17, 0.8);
+    border: 1px solid rgba(255, 208, 130, 0.45);
+  }
+  #touch-sprint.on { background: rgba(240, 176, 74, 0.85); color: #2a1b0f; }
+  #touch-acts {
+    position: absolute; right: max(20px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(3, 56px); gap: 8px;
+    justify-items: center; align-items: center;
+  }
+  .touch-key {
+    width: 56px; height: 56px; border-radius: 50%; font-size: 12px; line-height: 1.15;
+    color: var(--gold); background: rgba(35, 24, 17, 0.82);
+    border: 1px solid rgba(255, 208, 130, 0.45);
+  }
+  .touch-key small { display: block; font-size: 10px; color: #b39a78; }
+  .touch-key.main {
+    width: 78px; height: 78px; font-size: 16px; font-weight: 600;
+    background: rgba(240, 176, 74, 0.88); color: #2a1b0f; border-color: rgba(255, 236, 200, 0.9);
+  }
+  .touch-key.main small { color: #5a3a1c; }
+  .touch-key.wide { width: 78px; }
+  .touch-key:active { filter: brightness(1.25); }
+  #touch-pause {
+    position: absolute; right: max(14px, env(safe-area-inset-right));
+    top: max(14px, env(safe-area-inset-top));
+    width: 44px; height: 44px; border-radius: 10px; font-size: 12px;
+    color: var(--gold); background: rgba(35, 24, 17, 0.82);
+    border: 1px solid rgba(255, 208, 130, 0.45); pointer-events: auto;
+  }
+  body.touch #hud-actions { top: max(66px, calc(env(safe-area-inset-top) + 52px)); }
+  #rotate-hint {
+    position: fixed; inset: 0; z-index: 90; display: none; place-items: center;
+    background: #191310; color: var(--ink); text-align: center; font-size: 15px; line-height: 2;
+  }
+  body.touch.potrait #rotate-hint { display: grid; }
+  #rotate-hint b { display: block; font-size: 20px; color: var(--gold); letter-spacing: 0.1em; }
+  .mode-butts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  .mode-butt {
+    padding: 18px 14px; font: inherit; cursor: pointer; text-align: left;
+    color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px;
+  }
+  .mode-butt:hover { border-color: rgba(255, 208, 130, 0.55); background: rgba(60, 40, 26, 0.9); }
+  .mode-butt b { display: block; font-size: 17px; color: var(--gold); }
+  .mode-butt span { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); line-height: 1.7; }
+  #screen-mode { z-index: 95; }
+  #rotate-hint { padding-bottom: env(safe-area-inset-bottom); }
+  /* 触控模式下把「跳过备料」抬到摇杆上方，免得被压住 */
+  body.touch #btn-skip {
+    left: 50%; bottom: 14px; transform: translateX(-50%);
+    padding: 11px 18px; font-size: 12px;
+  }
+  /* 手机横屏（高度很矮）：缩掉右侧菜品栏、压缩状态卡，把屏幕让给操作区 */
+  @media (max-height: 520px) {
+    body.touch #cookers { display: none; }
+    body.touch #stats { min-width: 132px; padding: 7px 9px; font-size: 12px; }
+    body.touch #stats .stat-row { font-size: 12px; }
+    body.touch #orders {
+      top: 96px; left: 50%; transform: translateX(-50%); width: auto; max-width: 62vw;
+      flex-direction: row; gap: 6px; flex-wrap: nowrap;
+    }
+    body.touch #orders .ticket { min-width: 0; padding: 6px 8px; font-size: 11px; }
+    body.touch #clock-wrap { transform: scale(0.82); transform-origin: top center; }
+    body.touch #bottom-center { bottom: 92px; }
+    body.touch #stick-wrap { width: 112px; height: 112px; }
+    body.touch #stick-knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+    body.touch #touch-acts { grid-template-columns: repeat(3, 50px); gap: 6px; }
+    body.touch .touch-key { width: 50px; height: 50px; font-size: 11px; }
+    body.touch .touch-key.main { width: 66px; height: 66px; font-size: 14px; }
+    body.touch .touch-key.wide { width: 66px; }
+    body.touch #touch-sprint { left: calc(max(20px, env(safe-area-inset-left)) + 124px); width: 50px; height: 50px; }
   }
 </style>
 </head>
@@ -538,7 +691,31 @@
   </div>
   <button id="btn-skip" class="hidden">跳过备料，直接开门</button>
   <div id="hud-actions"><button id="btn-save" class="hud-btn hidden">存档</button></div>
+  <div id="touch">
+    <div id="stick-wrap"><div id="stick-base"></div><div id="stick-knob"></div></div>
+    <button id="touch-sprint" type="button">跑</button>
+    <div id="touch-acts">
+      <button class="touch-key" type="button" data-act="throw">抛投<small>Q</small></button>
+      <button class="touch-key" type="button" data-act="clean">打扫<small>V</small></button>
+      <button class="touch-key" type="button" data-act="jump">跳<small>空格</small></button>
+      <button class="touch-key" type="button" data-act="backflip">后空翻<small>F</small></button>
+      <button class="touch-key wide" type="button" data-act="dance">跳舞<small>1–5</small></button>
+      <button class="touch-key main" type="button" data-act="interact">互动<small>E</small></button>
+    </div>
+    <button id="touch-pause" type="button">暂停</button>
+  </div>
   <div id="toasts"></div>
+</div>
+<div id="rotate-hint"><div><b>请横屏</b>把手机横过来，桌子才摆得开。</div></div>
+<div id="screen-mode" class="screen hidden">
+  <div class="panel">
+    <h1>你在用什么设备？</h1>
+    <p class="fine">电脑用 WASD 键盘操作；手机用左下摇杆 + 右下按键。选错了可以在开始页「设置」里重新选。</p>
+    <div class="mode-butts">
+      <button class="mode-butt" id="btn-mode-pc" type="button"><b>电脑</b><span>键盘 WASD 移动 · Shift 冲刺 · E 互动</span></button>
+      <button class="mode-butt" id="btn-mode-touch" type="button"><b>手机 / 触屏</b><span>左下摇杆移动 · 右下一排按键 · 建议横屏</span></button>
+    </div>
+  </div>
 </div>
 <div id="screen-start" class="screen">
   <div class="panel panel-start">
@@ -546,7 +723,7 @@
       <div class="start-left">
         <div class="logo-tag">HUNAO BREAKFAST · THREE.JS 垂直切片</div>
         <h1 class="logo">胡闹早餐</h1>
-        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.9.8 · 一局 2 / 3 / 5 分钟</div>
+        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.11.0 · 一局 2 / 3 / 5 分钟</div>
         <p id="start-desc">六点四十五，卷帘门拉开。四口锅、一个窗口、一条街的困意——都等着你喂饱。</p>
         <div class="steps">
           <div class="step"><b>01 备料</b><span>先做一批</span><em>按 E 开锅</em></div>
@@ -569,7 +746,7 @@
           <span class="audio-val" id="music-volume-label">45%</span>
         </div>
         <div class="actions">
-          <span class="fine">v0.9.8 · 自动存档 + 手动存档</span>
+          <span class="fine">v0.11.0 · 自动存档 + 手动存档</span>
         </div>
       </div>
       <div class="start-right">
@@ -584,8 +761,10 @@
             <button class="menu-item primary" id="btn-new"><b>开始新营业</b><span>先选摊位，再选难度，从头干起</span></button>
             <button class="menu-item" id="btn-story"><b>背景故事</b><span>奶蛙为什么会在早餐店：世界观、来由与结局</span></button>
             <button class="menu-item" id="btn-ach-menu"><b>成就</b><span>开门大吉、千单老店、豆浆油条 CP：14 项等你解锁</span></button>
-            <button class="menu-item" id="btn-keys"><b>按键设置</b><span>五种跳舞动作：把 1–5 改成你顺手的键</span></button>
+            <button class="menu-item" id="btn-shop"><b>小店升级 <em class="coin-badge" id="shop-badge">0 金币</em></b><span>用金币买道具、升灶台：按摊位独立，永久生效</span></button>
+            <button class="menu-item" id="btn-keys"><b>按键设置</b><span>跳舞键位 + 电脑 / 手机操作模式</span></button>
             <button class="menu-item" id="btn-saves"><b>存档管理</b><span>自动存档 + 3 个手动存档：读取或删除</span></button>
+            <button class="menu-item" id="btn-mode"><b>操作模式 <em class="coin-badge" id="mode-badge">电脑</em></b><span>电脑键盘 / 手机触控摇杆：随时切换，选错了点这里</span></button>
           </div>
           <div class="goal">
             每天 3 分钟：30 秒备料、150 秒早高峰。<br />
@@ -639,6 +818,11 @@
           <div class="actions">
             <button class="btn ghost" id="btn-keys-reset">恢复默认 1–5</button>
           </div>
+          <div class="pane-head" style="margin-top: 18px"><span class="pane-step">操作模式</span><span class="fine" id="mode-note">当前：电脑</span></div>
+          <p class="fine">决定显示虚拟摇杆与触控按键，同时切换画质档位。选错了随时可以在这里重选。</p>
+          <div class="actions">
+            <button class="btn ghost" id="btn-mode-reset">重新选择设备（电脑 / 手机）</button>
+          </div>
         </div>
         </div>
       </div>
@@ -654,6 +838,25 @@
     <div class="ach-body"><div class="ach-summary" id="ach-summary"></div>
     <div class="ach-list" id="ach-list"></div></div>
     <p class="fine">成就进度跨存档、跨地区统计，存在这台浏览器里。在游戏里点右上角「成就」也能随时查看。</p>
+  </div>
+</div>
+<div id="screen-shop" class="screen hidden">
+  <div class="panel panel-shop">
+    <div class="shop-head">
+      <div>
+        <span class="pane-step">小店升级</span>
+        <div class="shop-balance"><b id="shop-coins">金币 0</b><span id="shop-invest">本摊位已投入 0 金币</span></div>
+      </div>
+      <button class="mini" id="shop-back">返回标题</button>
+    </div>
+    <div class="shop-regions" id="shop-region"></div>
+    <div class="shop-tabs">
+      <button class="shop-tab selected" id="shop-tab-items">道具</button>
+      <button class="shop-tab" id="shop-tab-kitchen">厨房</button>
+      <button class="shop-tab" id="shop-tab-skills">技能</button>
+    </div>
+    <div class="shop-body" id="shop-body"></div>
+    <p class="fine">道具与灶台按摊位独立、永久生效；技能与洗点全摊位通用。金币与存档无关，破产也不会清空。</p>
   </div>
 </div>
 <div id="screen-settle" class="screen hidden">
@@ -706,6 +909,7 @@
     <div class="verdict" id="over-body"></div>
     <div class="actions">
       <button class="btn" id="btn-restart">重新开张</button>
+      <button class="btn ghost" id="btn-over-shop">去小店升级</button>
     </div>
   </div>
 </div>
