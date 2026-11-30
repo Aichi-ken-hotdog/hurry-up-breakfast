@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#191310" />
 <link rel="icon" href="data:," />
 <title>胡闹早餐 · 巷口早餐生存记（Three.js 垂直切片）</title>
 <style>
@@ -74,7 +77,7 @@
   }
   #phase { font-size: 12px; letter-spacing: 0.16em; color: var(--muted); margin-top: 2px; }
   #tips {
-    position: absolute; right: 18px; top: 18px; padding: 10px 14px;
+    position: absolute; right: 18px; top: 58px; padding: 10px 14px;
     font-size: 12px; color: var(--muted); line-height: 1.9; text-align: right;
   }
   #tips b { color: var(--gold); font-weight: 600; }
@@ -87,7 +90,7 @@
   }
   #hint.show { opacity: 1; }
   #orders {
-    position: absolute; left: 18px; top: 152px;
+    position: absolute; left: 18px; top: 176px;
     display: flex; flex-direction: column; gap: 8px; width: 214px;
   }
   .ticket {
@@ -417,16 +420,34 @@
   .save-item .meta { flex: 1; font-size: 12px; color: #d8c3a3; line-height: 1.55; }
   .save-item .meta em { display: block; font-style: normal; font-size: 11px; color: #8f7a5f; }
   .save-item .mini { padding: 4px 10px; }
-  #hud-actions { position: absolute; right: 18px; top: 152px; display: flex; gap: 8px; }
+  #hud-actions { position: absolute; right: 18px; top: 236px; display: flex; gap: 8px; }
   .hud-btn {
     pointer-events: auto; cursor: pointer; padding: 7px 15px; font-size: 12px;
     font-family: inherit; color: var(--gold); background: rgba(35, 24, 17, 0.85);
     border: 1px solid rgba(255, 208, 130, 0.4); border-radius: 9px;
   }
   .hud-btn:hover { background: rgba(60, 40, 26, 0.9); }
+  /* 全屏按钮：常驻右上角，桌面与触屏都显示；触屏时让开「暂停」键 */
+  #btn-fs {
+    position: fixed; z-index: 80; pointer-events: auto; cursor: pointer;
+    right: max(16px, env(safe-area-inset-right));
+    top: max(16px, env(safe-area-inset-top));
+    padding: 8px 14px; font-family: inherit; font-size: 12px; letter-spacing: 0.06em;
+    color: var(--gold); background: rgba(35, 24, 17, 0.86);
+    border: 1px solid rgba(255, 208, 130, 0.45); border-radius: 9px;
+    backdrop-filter: blur(6px);
+  }
+  #btn-fs:hover { background: rgba(60, 40, 26, 0.92); border-color: rgba(255, 208, 130, 0.7); }
+  #btn-fs.on { color: #2a1b0f; background: rgba(240, 176, 74, 0.9); border-color: #ffe1a6; }
+  body.touch #btn-fs {
+    width: 44px; height: 44px; padding: 0; font-size: 17px; line-height: 1;
+    right: calc(max(14px, env(safe-area-inset-right)) + 52px);
+    top: max(14px, env(safe-area-inset-top));
+    border-radius: 10px;
+  }
   .panel-save { width: min(620px, 94vw); }
   #cookers {
-    position: absolute; right: 18px; top: 200px; width: 224px;
+    position: absolute; right: 18px; top: 280px; width: 224px;
     display: flex; flex-direction: column; gap: 6px;
   }
   .cooker {
@@ -647,7 +668,19 @@
     }
     body.touch #orders .ticket { min-width: 0; padding: 6px 8px; font-size: 11px; }
     body.touch #clock-wrap { transform: scale(0.82); transform-origin: top center; }
-    body.touch #bottom-center { bottom: 92px; }
+    /* 备料信息挪到左侧、摇杆上方，别压着灶台正中间 */
+    body.touch #bottom-center {
+      left: max(12px, env(safe-area-inset-left)); right: auto; bottom: 136px;
+      transform: none; width: auto; max-width: 44vw;
+      align-items: flex-start; gap: 3px;
+    }
+    body.touch #bottom-center #pantry { font-size: 11px; padding: 3px 9px; }
+    body.touch #bottom-center #dirty { font-size: 11px; }
+    body.touch #bottom-center #hand { font-size: 11px; padding: 3px 11px; }
+    body.touch #bottom-center #prompt {
+      font-size: 11px; min-height: 0; text-align: left; line-height: 1.45;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
     body.touch #stick-wrap { width: 112px; height: 112px; }
     body.touch #stick-knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
     body.touch #touch-acts { grid-template-columns: repeat(3, 50px); gap: 6px; }
@@ -660,6 +693,7 @@
 </head>
 <body>
 <div id="app"></div>
+<button id="btn-fs" type="button" title="全屏（F11 / 双击画面）">全屏</button>
 <div id="hud">
   <div id="stats" class="card">
     <div class="day-line"><span id="hud-region">巷口早餐</span><span id="hud-day">第 1 天</span></div>
@@ -676,7 +710,7 @@
     <div><b>WASD</b> 移动 · <b>Shift</b> 冲刺</div>
     <div><b>E</b> 互动：食材 / 备餐 / 交付 / 音箱</div>
     <div><b>Q</b> 投掷 · <b>空格</b> 跳跃 · <b>F</b> 后空翻 · <b>1–5</b> 跳舞（可改键）</div>
-    <div><b>Esc / P</b> 暂停</div>
+    <div><b>Esc / P</b> 暂停 · <b>F11</b> 全屏</div>
     <div id="menu-tips">豆浆 3 元 · 包子 3 元 · 油条 2 元 · 茶叶蛋 2 元</div>
     <button id="btn-ach" class="ach-btn" title="查看成就">成就 <b id="ach-badge">0/12</b></button>
   </div>
@@ -723,7 +757,7 @@
       <div class="start-left">
         <div class="logo-tag">HUNAO BREAKFAST · THREE.JS 垂直切片</div>
         <h1 class="logo">胡闹早餐</h1>
-        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.11.0 · 一局 2 / 3 / 5 分钟</div>
+        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.12.0 · 一局 2 / 3 / 5 分钟</div>
         <p id="start-desc">六点四十五，卷帘门拉开。四口锅、一个窗口、一条街的困意——都等着你喂饱。</p>
         <div class="steps">
           <div class="step"><b>01 备料</b><span>先做一批</span><em>按 E 开锅</em></div>
@@ -746,7 +780,7 @@
           <span class="audio-val" id="music-volume-label">45%</span>
         </div>
         <div class="actions">
-          <span class="fine">v0.11.0 · 自动存档 + 手动存档</span>
+          <span class="fine">v0.12.0 · 自动存档 + 手动存档</span>
         </div>
       </div>
       <div class="start-right">
