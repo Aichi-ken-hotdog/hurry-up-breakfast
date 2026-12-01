@@ -89,6 +89,34 @@
     max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
   }
   #hint.show { opacity: 1; }
+  #tutorial {
+    position: absolute; left: 50%; bottom: 152px; transform: translateX(-50%);
+    width: 336px; max-width: 90vw; padding: 11px 13px 10px; border-radius: 12px;
+    background: rgba(30, 21, 14, 0.93); border: 1px solid rgba(255, 208, 130, 0.36);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); color: #f2dcb6;
+    pointer-events: auto;
+  }
+  #tutorial.hidden { display: none; }
+  .tut-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .tut-head b { font-size: 14px; color: var(--gold); letter-spacing: 0.04em; }
+  #tut-step {
+    font-size: 10px; padding: 1px 7px; border-radius: 999px; color: #cbb79c;
+    border: 1px solid rgba(255, 208, 130, 0.35);
+  }
+  #tutorial p { margin: 0; font-size: 12px; line-height: 1.55; color: #e8d4b4; }
+  .tut-foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+  #tut-skip {
+    font: inherit; font-size: 11px; padding: 3px 10px; border-radius: 8px; cursor: pointer;
+    color: #cbb79c; background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 208, 130, 0.28);
+  }
+  #tut-skip:hover { color: var(--gold); border-color: rgba(255, 208, 130, 0.6); }
+  body.touch #tutorial { bottom: 156px; width: 300px; }
+  @media (max-height: 520px) {
+    body.touch #tutorial { left: auto; right: max(12px, env(safe-area-inset-right)); transform: none; bottom: 128px; width: 236px; padding: 8px 10px 7px; }
+    body.touch #tutorial p { font-size: 11px; }
+    body.touch .tut-head b { font-size: 12px; }
+  }
   #orders {
     position: absolute; left: 18px; top: 176px;
     display: flex; flex-direction: column; gap: 8px; width: 214px;
@@ -771,6 +799,11 @@
     </div>
     <button id="touch-pause" type="button">暂停</button>
   </div>
+  <div id="tutorial" class="hidden">
+    <div class="tut-head"><b id="tut-title">先动起来</b><span id="tut-step">1 / 4</span></div>
+    <p id="tut-text"></p>
+    <div class="tut-foot"><button id="tut-skip" type="button">跳过引导</button></div>
+  </div>
   <div id="toasts"></div>
 </div>
 <div id="rotate-hint"><div><b>请横屏</b>把手机横过来，桌子才摆得开。</div></div>
@@ -790,7 +823,7 @@
       <div class="start-left">
         <div class="logo-tag">HUNAO BREAKFAST · THREE.JS 垂直切片</div>
         <h1 class="logo">胡闹早餐</h1>
-        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.12.1 · 一局 2 / 3 / 5 分钟</div>
+        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.13.0 · 一局 2 / 3 / 5 分钟</div>
         <p id="start-desc">六点四十五，卷帘门拉开。四口锅、一个窗口、一条街的困意——都等着你喂饱。</p>
         <div class="steps">
           <div class="step"><b>01 备料</b><span>先做一批</span><em>按 E 开锅</em></div>
@@ -813,7 +846,7 @@
           <span class="audio-val" id="music-volume-label">45%</span>
         </div>
         <div class="actions">
-          <span class="fine">v0.12.1 · 自动存档 + 手动存档</span>
+          <span class="fine">v0.13.0 · 自动存档 + 手动存档</span>
         </div>
       </div>
       <div class="start-right">
@@ -889,6 +922,11 @@
           <p class="fine">决定显示虚拟摇杆与触控按键，同时切换画质档位。选错了随时可以在这里重选。</p>
           <div class="actions">
             <button class="btn ghost" id="btn-mode-reset">重新选择设备（电脑 / 手机）</button>
+          </div>
+          <div class="pane-head" style="margin-top: 18px"><span class="pane-step">新手引导</span><span class="fine">第 1 天四步</span></div>
+          <p class="fine">移动、开锅、交付、丢垃圾四张卡片。看完或跳过就不再出现。</p>
+          <div class="actions">
+            <button class="btn ghost" id="btn-tut-reset">重看新手引导</button>
           </div>
         </div>
         </div>
