@@ -660,18 +660,51 @@
   /* 手机横屏（高度很矮）：缩掉右侧菜品栏、压缩状态卡，把屏幕让给操作区 */
   @media (max-height: 520px) {
     body.touch #cookers { display: none; }
-    body.touch #stats { min-width: 132px; padding: 7px 9px; font-size: 12px; }
-    body.touch #stats .stat-row { font-size: 12px; }
-    body.touch #orders {
-      top: 96px; left: 50%; transform: translateX(-50%); width: auto; max-width: 62vw;
-      flex-direction: row; gap: 6px; flex-wrap: nowrap;
+    /* 状态卡压缩：手机上现金/声望/体力只占一小块 */
+    body.touch #stats {
+      min-width: 0; width: 132px; padding: 5px 9px 6px; font-size: 12px;
+      background: rgba(28, 20, 14, 0.72);
     }
-    body.touch #orders .ticket { min-width: 0; padding: 6px 8px; font-size: 11px; }
+    body.touch #stats .day-line {
+      font-size: 9px; margin-bottom: 3px; padding-bottom: 3px; letter-spacing: 0.04em;
+    }
+    body.touch #stats .stat-row { font-size: 11px; margin: 2px 0; gap: 8px; }
+    body.touch #stats .stat-row .label { font-size: 10px; letter-spacing: 0.02em; }
+    body.touch #stats .stat-row .val { font-size: 14px; }
+    body.touch #stats #stamina-wrap { height: 4px; margin-top: 4px; }
+    /* 订单：贴左边、状态卡下方竖一条；每张压成一行，三张都完整可见 */
+    body.touch #orders {
+      top: 126px; left: max(12px, env(safe-area-inset-left));
+      transform: none; width: 168px; max-width: 34vw;
+      flex-direction: column; flex-wrap: nowrap; gap: 4px;
+      counter-reset: ticket;
+    }
+    body.touch #orders .ticket {
+      min-width: 0; width: 100%; padding: 4px 7px 4px; font-size: 11px;
+      border-radius: 7px; border-top-width: 3px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
+      counter-increment: ticket;
+    }
+    body.touch #orders .ticket .no { display: none; }
+    body.touch #orders .ticket .lines { flex-direction: row; flex-wrap: wrap; gap: 1px 7px; }
+    body.touch #orders .ticket .lines::before {
+      content: counter(ticket); font-size: 9px; font-weight: 700; color: #9a7a55;
+      align-self: center; min-width: 8px;
+    }
+    body.touch #orders .chip { font-size: 10px; gap: 3px; white-space: nowrap; }
+    body.touch #orders .chip i { width: 6px; height: 6px; }
+    body.touch #orders .chip b { margin-left: 2px; font-size: 10px; }
+    body.touch #orders .pat { margin-top: 3px; height: 3px; }
+    /* 提示条挪到顶部中间，卡在时钟与订单之间 */
+    body.touch #hint {
+      top: 80px; max-width: 46vw; font-size: 11px; padding: 5px 12px;
+    }
     body.touch #clock-wrap { transform: scale(0.82); transform-origin: top center; }
-    /* 备料信息挪到左侧、摇杆上方，别压着灶台正中间 */
+    /* 备料信息接在订单下面一列（订单 3 张时刚好接上），不占额外屏幕 */
+    /* 备料信息放在摇杆右边贴底，不压摇杆、也不占屏幕正中 */
     body.touch #bottom-center {
-      left: max(12px, env(safe-area-inset-left)); right: auto; bottom: 136px;
-      transform: none; width: auto; max-width: 44vw;
+      left: calc(max(12px, env(safe-area-inset-left)) + 196px); right: auto;
+      bottom: max(10px, env(safe-area-inset-bottom)); top: auto;
+      transform: none; width: auto; max-width: 38vw;
       align-items: flex-start; gap: 3px;
     }
     body.touch #bottom-center #pantry { font-size: 11px; padding: 3px 9px; }
@@ -757,7 +790,7 @@
       <div class="start-left">
         <div class="logo-tag">HUNAO BREAKFAST · THREE.JS 垂直切片</div>
         <h1 class="logo">胡闹早餐</h1>
-        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.12.0 · 一局 2 / 3 / 5 分钟</div>
+        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.12.1 · 一局 2 / 3 / 5 分钟</div>
         <p id="start-desc">六点四十五，卷帘门拉开。四口锅、一个窗口、一条街的困意——都等着你喂饱。</p>
         <div class="steps">
           <div class="step"><b>01 备料</b><span>先做一批</span><em>按 E 开锅</em></div>
@@ -780,7 +813,7 @@
           <span class="audio-val" id="music-volume-label">45%</span>
         </div>
         <div class="actions">
-          <span class="fine">v0.12.0 · 自动存档 + 手动存档</span>
+          <span class="fine">v0.12.1 · 自动存档 + 手动存档</span>
         </div>
       </div>
       <div class="start-right">
