@@ -2,7 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#191310" />
 <link rel="icon" href="data:," />
 <title>胡闹早餐 · 巷口早餐生存记（Three.js 垂直切片）</title>
 <style>
@@ -19,13 +22,17 @@
     --bad: #e0604f;
   }
   * { box-sizing: border-box; }
-  html, body {
+  html {
     margin: 0; height: 100%; overflow: hidden; background: #191310;
+  }
+  body {
+    margin: 0; height: 100%; height: 100dvh; overflow: hidden; background: #191310;
     font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
     color: var(--ink); user-select: none; -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none; -webkit-tap-highlight-color: transparent;
   }
   #app { position: fixed; inset: 0; }
-  canvas { display: block; }
+  canvas { display: block; touch-action: none; }
   #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
   .card {
     background: var(--panel);
@@ -34,7 +41,6 @@
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
     backdrop-filter: blur(6px);
   }
-
   #stats {
     position: absolute; left: 18px; top: 18px; padding: 12px 16px;
     min-width: 196px; font-size: 14px;
@@ -59,7 +65,6 @@
     transition: background 0.25s;
   }
   #stamina-fill.low { background: linear-gradient(90deg, #c4553f, #e8a05a); }
-
   #clock-wrap {
     position: absolute; left: 50%; top: 12px; transform: translateX(-50%); text-align: center;
     padding: 8px 22px 9px; border-radius: 14px;
@@ -71,13 +76,11 @@
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6); font-variant-numeric: tabular-nums;
   }
   #phase { font-size: 12px; letter-spacing: 0.16em; color: var(--muted); margin-top: 2px; }
-
   #tips {
-    position: absolute; right: 18px; top: 18px; padding: 10px 14px;
+    position: absolute; right: 18px; top: 58px; padding: 10px 14px;
     font-size: 12px; color: var(--muted); line-height: 1.9; text-align: right;
   }
   #tips b { color: var(--gold); font-weight: 600; }
-
   #hint {
     position: absolute; left: 50%; top: 92px; transform: translateX(-50%);
     padding: 7px 16px; border-radius: 999px; font-size: 13px;
@@ -86,9 +89,40 @@
     max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
   }
   #hint.show { opacity: 1; }
-
+  #tutorial {
+    position: absolute; left: 50%; bottom: 152px; transform: translateX(-50%);
+    width: 336px; max-width: 90vw; padding: 11px 13px 10px; border-radius: 12px;
+    background: rgba(30, 21, 14, 0.93); border: 1px solid rgba(255, 208, 130, 0.36);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); color: #f2dcb6;
+    pointer-events: auto;
+  }
+  #tutorial.hidden { display: none; }
+  .tut-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .tut-head b { font-size: 14px; color: var(--gold); letter-spacing: 0.04em; }
+  #tut-step {
+    font-size: 10px; padding: 1px 7px; border-radius: 999px; color: #cbb79c;
+    border: 1px solid rgba(255, 208, 130, 0.35);
+  }
+  #tutorial p { margin: 0; font-size: 12px; line-height: 1.55; color: #e8d4b4; }
+  .tut-foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+  #tut-skip {
+    font: inherit; font-size: 11px; padding: 3px 10px; border-radius: 8px; cursor: pointer;
+    color: #cbb79c; background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 208, 130, 0.28);
+  }
+  #tut-skip:hover { color: var(--gold); border-color: rgba(255, 208, 130, 0.6); }
+  body.touch #tutorial { bottom: 156px; width: 300px; }
+  @media (max-height: 520px) {
+    body.touch #tutorial { left: auto; right: max(14px, env(safe-area-inset-right)); top: 130px; bottom: auto; transform: none; width: 190px; max-width: 40vw; padding: 7px 9px 6px; }
+    body.touch #tutorial p { font-size: 10px; line-height: 1.45; }
+    body.touch .tut-head { gap: 5px; margin-bottom: 3px; }
+    body.touch .tut-head b { font-size: 11px; }
+    body.touch #tut-step { font-size: 9px; padding: 0 5px; }
+    body.touch .tut-foot { margin-top: 5px; }
+    body.touch #tut-skip { font-size: 10px; padding: 2px 8px; }
+  }
   #orders {
-    position: absolute; left: 18px; top: 152px;
+    position: absolute; left: 18px; top: 176px;
     display: flex; flex-direction: column; gap: 8px; width: 214px;
   }
   .ticket {
@@ -107,7 +141,6 @@
   .chip.done { opacity: 0.4; text-decoration: line-through; }
   .pat { margin-top: 7px; height: 5px; border-radius: 4px; background: rgba(58, 39, 23, 0.16); overflow: hidden; }
   .pat span { display: block; height: 100%; border-radius: 4px; background: var(--ok); transition: width 0.1s linear; }
-
   #bottom-center {
     position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
     display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(560px, 92vw);
@@ -122,13 +155,11 @@
     min-height: 22px; font-size: 14px; letter-spacing: 0.02em; color: #ffe9c4;
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8); text-align: center;
   }
-
   #btn-skip {
     position: absolute; left: 18px; bottom: 22px; pointer-events: auto;
     padding: 9px 16px; font-size: 13px;
   }
   .hidden { display: none !important; }
-
   #toasts {
     position: absolute; right: 18px; bottom: 24px; display: flex;
     flex-direction: column; gap: 8px; align-items: flex-end; width: 300px;
@@ -144,12 +175,19 @@
   .toast.bad { border-left-color: var(--bad); }
   .toast.info { border-left-color: #8fa9c9; }
   @keyframes slide { from { transform: translateX(14px); opacity: 0; } }
-
   .screen {
     position: fixed; inset: 0; z-index: 30; display: flex; align-items: center;
     justify-content: center; padding: 24px;
     background: radial-gradient(circle at 50% 35%, rgba(60, 38, 24, 0.72), rgba(12, 8, 6, 0.92));
     backdrop-filter: blur(4px);
+  }
+  .screen.hidden { display: none !important; }
+  #screen-start {
+    background-image:
+      linear-gradient(180deg, rgba(14, 9, 6, 0.28), rgba(12, 8, 5, 0.58)),
+      url('./assets/start-bg.jpg');
+    background-position: center;
+    background-size: cover;
   }
   .panel {
     width: min(760px, 94vw); max-height: 92vh; overflow: auto;
@@ -218,7 +256,6 @@
   }
   #btn-skip { border: 1px solid rgba(255, 208, 130, 0.4); background: rgba(35, 24, 17, 0.85); color: var(--gold); border-radius: 10px; cursor: pointer; font-family: inherit; }
   #btn-skip:hover { background: rgba(60, 40, 26, 0.9); }
-
   .settle-grid { display: grid; grid-template-columns: 1fr; gap: 0; margin: 14px 0 16px; }
   .srow { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dashed rgba(255, 255, 255, 0.1); padding: 6px 0; font-size: 14px; }
   .srow .k { color: var(--muted); font-size: 13px; }
@@ -227,19 +264,53 @@
   .srow .v.neg { color: var(--bad); }
   .verdict { font-size: 14px; color: #f0d9b7; background: rgba(255, 255, 255, 0.05); border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; line-height: 1.8; }
   .stars { font-size: 22px; color: var(--gold); letter-spacing: 0.2em; }
-
-  .panel-start { width: min(1080px, 95vw); padding: 34px 38px 30px; }
-  .start-grid { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 38px; align-items: start; }
-  .start-left { padding-top: 6px; }
+  /* 开始界面：整块菜单靠左停靠，右侧留给场景 */
+  #screen-start { justify-content: flex-start; align-items: center; padding: 20px 0 20px max(18px, 3.4vw); }
+  .panel-start {
+    width: min(560px, 96vw); padding: 22px 26px 20px; max-height: 94vh; overflow-y: auto;
+    background: linear-gradient(180deg, rgba(34, 23, 15, 0.94), rgba(20, 14, 10, 0.96));
+    border: 1px solid rgba(255, 208, 130, 0.24); border-radius: 20px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px);
+  }
+  .start-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    gap: 4px; align-items: start; min-height: 0;
+  }
+  .start-left { padding: 0; background: none; }
+  .start-right > .pane:not(.hidden) { padding: 0; max-height: none; overflow: visible; }
+  .credit-line { margin-top: 12px; font-size: 11px; letter-spacing: 0.16em; color: #8d7b6a; text-align: center; }
+  /* 设定页 */
+  .set-block { padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+  .set-block:first-of-type { border-top: 0; padding-top: 0; }
+  .set-title { font-size: 11px; letter-spacing: 0.2em; color: #c9a26a; margin-bottom: 8px; }
+  .set-block p { font-size: 12.5px; line-height: 1.8; margin: 0 0 10px; }
+  .set-list { display: flex; flex-direction: column; gap: 7px; }
+  .set-item {
+    pointer-events: auto; cursor: pointer; text-align: left; font-family: inherit;
+    display: flex; flex-direction: column; gap: 2px; padding: 9px 12px;
+    border-radius: 10px; background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 208, 130, 0.16); color: var(--ink);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .set-item b { font-size: 13.5px; color: var(--gold); font-weight: 600; }
+  .set-item span { font-size: 11px; color: #a89273; }
+  .set-item:hover { background: rgba(255, 207, 122, 0.09); border-color: rgba(255, 207, 122, 0.4); }
+  .credits-body { padding: 18px 4px 6px; text-align: center; }
+  .credits-name { font-size: 18px; letter-spacing: 0.14em; color: #f6d089; margin: 0; }
+  #pane-main .chars.flash { animation: charFlash 1.1s ease; }
+  @keyframes charFlash {
+    0% { box-shadow: 0 0 0 0 rgba(255, 208, 130, 0.55); }
+    100% { box-shadow: 0 0 0 14px rgba(255, 208, 130, 0); }
+  }
   .logo-tag { font-size: 11px; letter-spacing: 0.26em; color: #c9a26a; text-transform: uppercase; }
   .panel-start h1.logo {
-    margin: 14px 0 8px; font-size: 82px; line-height: 1.02; letter-spacing: 0.045em;
+    margin: 10px 0 4px; font-size: 62px; line-height: 1.02; letter-spacing: 0.045em;
     font-weight: 900;
     background: linear-gradient(180deg, #fff4cf 4%, #ffd27c 44%, #f4a83c 76%, #dd7c22 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 5px 0 rgba(96, 31, 18, 0.55)) drop-shadow(0 12px 26px rgba(0, 0, 0, 0.38));
   }
-  .logo-sub { color: #d8c3a3; font-size: 13px; letter-spacing: 0.14em; margin-bottom: 18px; }
+  .logo-sub { color: #d8c3a3; font-size: 13px; letter-spacing: 0.14em; margin-bottom: 12px; }
   .steps { display: flex; gap: 8px; margin: 4px 0 4px; }
   .step {
     flex: 1; padding: 9px 10px; border-radius: 10px;
@@ -248,12 +319,24 @@
   .step b { display: block; font-size: 10px; letter-spacing: 0.16em; color: #a89273; font-weight: 600; }
   .step span { display: block; font-size: 13px; font-weight: 700; color: var(--gold); margin-top: 2px; }
   .step em { display: block; font-style: normal; font-size: 10px; color: #a89273; margin-top: 1px; }
+  .dur-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 2px 0 12px; }
+  .dur-btn {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 9px 12px; border-radius: 12px; cursor: pointer; text-align: left;
+    border: 1px solid rgba(255, 190, 110, 0.2); background: rgba(45, 28, 16, 0.55); color: #f1e3cd;
+    font: inherit; transition: border-color 0.16s, background 0.16s, transform 0.16s;
+  }
+  .dur-btn:hover { border-color: rgba(255, 190, 110, 0.45); transform: translateY(-1px); }
+  .dur-btn.selected { border-color: #ffc86e; background: rgba(255, 190, 110, 0.13); }
+  .dur-btn b { font-size: 14px; }
+  .dur-btn span { font-size: 11px; color: #cbb9a1; }
+  .dur-btn.selected span { color: #ffd79a; }
   .panel-start .regions { grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; }
   .panel-start .region-card { padding: 10px 13px; gap: 3px; }
   .panel-start .region-label { margin-top: 0; }
-  .panel-start .controls { margin: 16px 0 18px; }
-
-  .pane { min-height: 376px; }
+  .panel-start .controls { grid-template-columns: 1fr; gap: 9px; margin: 16px 0 18px; }
+  .pane { min-height: 0; }
+  .pane + .pane-head, .pane .pane-head { margin-top: 0; }
   .pane-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
   .pane-step { font-size: 11px; letter-spacing: 0.2em; color: #c9a26a; }
   .mini {
@@ -263,6 +346,11 @@
   }
   .mini:hover { background: rgba(255, 207, 122, 0.1); }
   .menu-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .key-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .key-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
+  .key-row .key-name { font-size: 13px; }
+  .key-btn { min-width: 74px; padding: 5px 12px; border-radius: 8px; border: 1px solid rgba(255, 208, 130, 0.4); background: rgba(240, 176, 74, 0.12); color: #ffd27a; font: inherit; font-size: 12px; cursor: pointer; }
+  .key-btn.listening { border-color: #ffd27a; background: rgba(240, 176, 74, 0.25); }
   .menu-item {
     pointer-events: auto; cursor: pointer; text-align: left; font-family: inherit;
     display: flex; flex-direction: column; gap: 4px; padding: 14px 16px;
@@ -274,6 +362,93 @@
   .menu-item span { font-size: 12px; color: #b8a184; }
   .menu-item:hover { background: rgba(255, 207, 122, 0.09); border-color: rgba(255, 207, 122, 0.42); }
   .menu-item.primary { background: rgba(255, 207, 122, 0.12); border-color: rgba(255, 207, 122, 0.52); }
+  .story-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .story-toolbar .fine { flex: 1; margin: 0; }
+  .story-body {
+    max-height: 322px; overflow-y: auto; padding: 14px 16px; border-radius: 12px;
+    background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 208, 130, 0.16);
+    font-size: 12.5px; line-height: 1.85; color: #e4d2b6; white-space: pre-wrap;
+  }
+  .story-body::-webkit-scrollbar { width: 6px; }
+  .story-body::-webkit-scrollbar-thumb { background: rgba(255, 208, 130, 0.25); border-radius: 3px; }
+  #story-edit {
+    width: 100%; min-height: 300px; max-height: 322px; box-sizing: border-box; resize: vertical;
+    padding: 14px 16px; border-radius: 12px; background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 208, 130, 0.34); color: #f0e0c6; font-family: inherit;
+    font-size: 12.5px; line-height: 1.8; outline: none;
+  }
+  #story-edit:focus { border-color: rgba(255, 208, 130, 0.62); }
+  .story-actions { display: flex; gap: 10px; margin-top: 12px; }
+  /* 成就 */
+  .ach-btn {
+    pointer-events: auto; cursor: pointer; margin-top: 7px; width: 100%; font-family: inherit;
+    padding: 5px 10px; border-radius: 9px; font-size: 12px; color: #f4dcae;
+    background: rgba(255, 207, 122, 0.12); border: 1px solid rgba(255, 208, 130, 0.38);
+  }
+  .ach-btn:hover { background: rgba(255, 207, 122, 0.2); }
+  .ach-btn b { color: var(--gold); margin-left: 4px; }
+  /* 游戏内成就覆盖层 */
+  .panel-ach {
+    width: min(560px, 94vw); padding: 18px 20px 16px; background: rgba(26, 18, 12, 0.9);
+    backdrop-filter: blur(10px); border: 1px solid rgba(255, 208, 130, 0.22);
+    border-radius: 18px; max-height: 84vh; display: flex; flex-direction: column;
+  }
+  .panel-ach .ach-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .panel-ach .ach-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .panel-ach .ach-summary { flex: 0 0 auto; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+  .panel-ach .ach-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 10px 0 6px; padding-right: 4px; }
+  .panel-ach .fine { flex: 0 0 auto; margin: 6px 0 0; }
+  .murmur {
+    position: absolute; transform: translate(-50%, 6px); opacity: 0; pointer-events: none;
+    max-width: 210px; padding: 6px 11px; border-radius: 12px; white-space: nowrap;
+    background: rgba(252, 246, 234, 0.94); color: #3a2a18; font-size: 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); transition: opacity 0.28s, transform 0.28s;
+    z-index: 5;
+  }
+  .murmur.show { opacity: 1; transform: translate(-50%, 0); }
+  .ach-summary {
+    display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px;
+    font-size: 12.5px; color: #e0c9a6;
+  }
+  .ach-summary b { font-size: 22px; color: var(--gold); }
+  .ach-list { display: flex; flex-direction: column; gap: 6px; max-height: 470px; overflow-y: auto; }
+  .ach-list::-webkit-scrollbar { width: 6px; }
+  .ach-list::-webkit-scrollbar-thumb { background: rgba(255, 208, 130, 0.25); border-radius: 3px; }
+  .ach-row {
+    display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 4px 10px;
+    padding: 9px 12px; border-radius: 11px; background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 208, 130, 0.14);
+  }
+  .ach-row.locked { opacity: 0.62; }
+  .ach-row.on { border-color: rgba(255, 207, 122, 0.5); background: rgba(255, 207, 122, 0.1); }
+  .ach-row .r {
+    grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 12px; font-weight: 700; color: #2a1c10;
+  }
+  .ach-row .r.铜 { background: #c98a52; }
+  .ach-row .r.银 { background: #cbd2d8; }
+  .ach-row .r.金 { background: #f0c25a; }
+  .ach-row .n { font-size: 14px; font-weight: 700; color: #f6e7cb; }
+  .ach-row .n .hid { font-size: 11px; color: #b79260; margin-left: 6px; }
+  .ach-row .d { font-size: 11.5px; color: #c8b091; }
+  .ach-row .p { text-align: right; font-size: 11.5px; color: #d8bf95; white-space: nowrap; }
+  .ach-row .p b { color: var(--gold); }
+  .ach-inline { margin-top: 10px; padding: 10px 12px; border-radius: 11px; background: rgba(255, 207, 122, 0.1); border: 1px dashed rgba(255, 208, 130, 0.42); font-size: 12.5px; color: #f0dcb6; }
+  .ach-inline b { display: block; margin-bottom: 6px; color: var(--gold); font-size: 12px; letter-spacing: 0.08em; }
+  .ach-chip { display: inline-block; margin: 0 6px 4px 0; padding: 2px 9px; border-radius: 20px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 208, 130, 0.4); }
+  .ach-pop {
+    position: fixed; left: 50%; bottom: 120px; transform: translate(-50%, 16px); opacity: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none;
+    padding: 12px 26px; border-radius: 14px; z-index: 60;
+    background: rgba(28, 19, 13, 0.94); border: 1px solid rgba(255, 207, 122, 0.6);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); transition: opacity 0.35s, transform 0.35s;
+  }
+  .ach-pop.show { opacity: 1; transform: translate(-50%, 0); }
+  .ach-pop .ach-k { font-size: 11px; letter-spacing: 0.14em; color: #d8b878; }
+  .ach-pop b { font-size: 17px; color: var(--gold); }
+  .ach-pop .ach-d { font-size: 12px; color: #d9c4a2; }
+  .ach-pop.r-银 { border-color: rgba(210, 220, 228, 0.72); }
+  .ach-pop.r-金 { border-color: rgba(255, 210, 110, 0.86); box-shadow: 0 14px 46px rgba(255, 190, 90, 0.24); }
   .diffs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
   .diff-card {
     pointer-events: auto; cursor: pointer; text-align: left; font-family: inherit;
@@ -299,22 +474,159 @@
   .save-item .meta { flex: 1; font-size: 12px; color: #d8c3a3; line-height: 1.55; }
   .save-item .meta em { display: block; font-style: normal; font-size: 11px; color: #8f7a5f; }
   .save-item .mini { padding: 4px 10px; }
-  #hud-actions { position: absolute; right: 18px; top: 152px; display: flex; gap: 8px; }
+  #hud-actions { position: absolute; right: 18px; top: 236px; display: flex; gap: 8px; }
   .hud-btn {
     pointer-events: auto; cursor: pointer; padding: 7px 15px; font-size: 12px;
     font-family: inherit; color: var(--gold); background: rgba(35, 24, 17, 0.85);
     border: 1px solid rgba(255, 208, 130, 0.4); border-radius: 9px;
   }
   .hud-btn:hover { background: rgba(60, 40, 26, 0.9); }
-  .panel-save { width: min(620px, 94vw); }
-  #screen-save { z-index: 40; }
-
-  @media (max-width: 860px) {
-    .start-grid { grid-template-columns: 1fr; gap: 22px; }
-    .panel-start h1.logo { font-size: 58px; }
-    .panel-start { padding: 26px 24px; }
+  /* 全屏按钮：常驻右上角，桌面与触屏都显示；触屏时让开「暂停」键 */
+  #btn-fs {
+    position: fixed; z-index: 80; pointer-events: auto; cursor: pointer;
+    right: max(16px, env(safe-area-inset-right));
+    top: max(16px, env(safe-area-inset-top));
+    padding: 8px 14px; font-family: inherit; font-size: 12px; letter-spacing: 0.06em;
+    color: var(--gold); background: rgba(35, 24, 17, 0.86);
+    border: 1px solid rgba(255, 208, 130, 0.45); border-radius: 9px;
+    backdrop-filter: blur(6px);
   }
+  #btn-fs:hover { background: rgba(60, 40, 26, 0.92); border-color: rgba(255, 208, 130, 0.7); }
+  #btn-fs.on { color: #2a1b0f; background: rgba(240, 176, 74, 0.9); border-color: #ffe1a6; }
+  body.touch #btn-fs {
+    width: 44px; height: 44px; padding: 0; font-size: 17px; line-height: 1;
+    right: calc(max(14px, env(safe-area-inset-right)) + 52px);
+    top: max(14px, env(safe-area-inset-top));
+    border-radius: 10px;
+  }
+  .panel-save { width: min(620px, 94vw); }
+  #cookers {
+    position: absolute; right: 18px; top: 280px; width: 224px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .cooker {
+    padding: 7px 10px 8px; border-radius: 9px;
+    background: rgba(28, 20, 14, 0.72); border: 1px solid rgba(255, 208, 130, 0.14);
+  }
+  .cooker .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 11px; color: var(--muted); }
+  .cooker .dish { color: #ffe9c4; font-weight: 600; font-size: 12px; letter-spacing: 0.03em; }
+  .cooker .status { font-variant-numeric: tabular-nums; }
+  .cooker .bar { margin-top: 5px; height: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+  .cooker .bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: #f0b04a; transition: width 0.08s linear; }
+  .cooker.cook .bar i { background: #f0b04a; }
+  .cooker.ready .bar i { background: #62c47a; }
+  .cooker.burnt { border-color: rgba(217, 74, 58, 0.5); }
+  .cooker.burnt .bar i { background: #d94a3a; }
+  .cooker.burnt .dish { color: #ff9d8c; }
+  .cooker.idle { opacity: 0.55; }
+  #pantry {
+    padding: 4px 14px; border-radius: 999px; font-size: 12px; letter-spacing: 0.04em;
+    background: rgba(28, 20, 14, 0.8); border: 1px dashed rgba(255, 208, 130, 0.4);
+    color: #ffd27a; font-variant-numeric: tabular-nums;
+  }
+  #pantry b { font-size: 13px; }
+  #pantry.empty { color: var(--muted); border-color: rgba(255, 255, 255, 0.16); }
+  #dirty { font-size: 11px; color: #9fe08a; letter-spacing: 0.04em; }
+  #dirty.on { color: #ff9d8c; }
+  .panel-pause { width: min(520px, 92vw); }
+  .char-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+  .chars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .char-card {
+    display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px 7px;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px; color: var(--ink); font: inherit; cursor: pointer; text-align: center;
+  }
+  .char-card .char-avatar {
+    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(240, 176, 74, 0.16); color: #ffd27a; font-size: 13px; font-weight: 700;
+  }
+  .char-card b { font-size: 12px; font-weight: 600; }
+  .char-card .char-sub { font-size: 10px; color: var(--muted); line-height: 1.2; }
+  .char-card.selected { border-color: rgba(255, 208, 130, 0.85); background: rgba(240, 176, 74, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 208, 130, 0.25); }
+  .char-card.locked { opacity: 0.55; }
+  .char-card.locked .char-avatar { background: rgba(255, 255, 255, 0.06); color: var(--muted); }
+  .audio-row { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; font-size: 12px; color: var(--muted); }
+  .audio-toggle {
+    flex: 0 0 auto; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 208, 130, 0.28);
+    color: #f0d9b5; border-radius: 999px; padding: 5px 12px; font: inherit; cursor: pointer;
+  }
+  .audio-toggle.off { color: #8d7b6a; border-color: rgba(255, 255, 255, 0.12); }
+  .audio-row input[type="range"] { flex: 1 1 auto; min-width: 70px; accent-color: #f0b04a; height: 4px; }
+  .audio-val { flex: 0 0 38px; text-align: right; font-variant-numeric: tabular-nums; color: #e8c98f; }
+  .pause-actions { display: flex; flex-direction: column; gap: 10px; margin: 18px 0 12px; }
+  .pause-tip { text-align: center; }
+  #screen-save { z-index: 40; }
+  /* ---- 小店升级 ---- */
+  .coin-badge {
+    display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px;
+    font-style: normal; font-size: 11px; letter-spacing: 0.04em; vertical-align: 2px;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 208, 130, 0.28); color: #c9a26a;
+  }
+  .coin-badge.rich { color: #f6d089; border-color: rgba(255, 192, 92, 0.55); background: rgba(255, 176, 74, 0.12); }
+  #screen-shop { z-index: 45; }
+  .panel-shop { width: min(760px, 94vw); max-height: 92vh; display: flex; flex-direction: column; }
+  .shop-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .shop-balance { display: flex; align-items: baseline; gap: 12px; margin: 6px 0 12px; }
+  .shop-balance b { font-size: 22px; color: #f6d089; letter-spacing: 0.04em; }
+  .shop-balance span { font-size: 12px; color: #a8937a; }
+  .shop-regions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .shop-region {
+    padding: 5px 11px; border-radius: 999px; font: inherit; font-size: 12px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); color: #cbb79c;
+  }
+  .shop-region.selected { border-color: rgba(255, 192, 92, 0.65); color: #f6d089; background: rgba(255, 176, 74, 0.14); }
+  .shop-tabs { display: flex; gap: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 10px; }
+  .shop-tab {
+    flex: 1 1 auto; padding: 9px 0; font: inherit; font-size: 13px; cursor: pointer; color: #a8937a;
+    background: none; border: 0; border-bottom: 2px solid transparent;
+  }
+  .shop-tab.selected { color: #f6d089; border-bottom-color: #f0b04a; }
+  .shop-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
+  .shop-row {
+    display: flex; align-items: center; gap: 14px; padding: 12px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .shop-info { flex: 1 1 auto; min-width: 0; }
+  .shop-title { font-size: 14px; color: #f0dfc6; letter-spacing: 0.04em; }
+  .shop-title .lv { font-style: normal; font-size: 11px; color: #8d7b6a; margin-left: 6px; }
+  .shop-desc { font-size: 12px; color: #a8937a; margin-top: 2px; }
+  .shop-stat { font-size: 12px; color: #c9a26a; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .shop-buy { flex: 0 0 auto; min-width: 132px; font-size: 12px; padding: 8px 12px; }
+  .shop-buy.confirm { border-color: rgba(255, 120, 90, 0.7); color: #ffb59c; }
+  .shop-empty { padding: 26px 4px; font-size: 13px; color: #a8937a; line-height: 1.9; }
 
+  @media (max-height: 700px) {
+    .panel-start { max-height: 94vh; overflow-y: auto; padding: 18px 26px; }
+    .start-grid { min-height: 0; }
+  }
+  @media (max-width: 860px) {
+    #screen-start { padding: 12px 0 12px max(12px, 2vw); justify-content: flex-start; }
+    .panel-start { width: min(560px, 96vw); padding: 18px 20px; max-height: 94vh; overflow-y: auto; }
+    .panel-start h1.logo { font-size: 52px; }
+    .chars { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  /* 手机横屏：菜单仍是左侧一列，整体缩窄、字号降一档 */
+  @media (max-height: 520px) {
+    #screen-start { padding: 8px 10px; align-items: center; }
+    .panel-start { width: min(470px, 62vw); padding: 8px 13px; max-height: calc(100dvh - 16px); overflow-y: auto; border-radius: 14px; }
+    .panel-start h1.logo { font-size: 32px; margin: 4px 0 2px; }
+    .logo-tag { font-size: 9px; letter-spacing: 0.18em; }
+    .panel-start .logo-sub { font-size: 10px; margin-bottom: 6px; letter-spacing: 0.06em; }
+    .panel-start .menu-list { gap: 5px; margin-bottom: 6px; }
+    .panel-start .menu-item { padding: 6px 10px; gap: 1px; }
+    .panel-start .menu-item b { font-size: 13px; }
+    .panel-start .menu-item span { font-size: 9.5px; }
+    .chars { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-bottom: 6px; }
+    .char-card { padding: 4px 3px; }
+    .char-card .char-avatar { width: 20px; height: 20px; font-size: 10px; }
+    .char-card b { font-size: 10.5px; }
+    .char-card .char-sub { display: none; }
+    .char-head { font-size: 9.5px; margin-bottom: 3px; }
+    .credit-line { margin-top: 6px; font-size: 9.5px; }
+    .panel-start .controls { grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 8px 0 10px; }
+    .panel-start .steps { margin: 4px 0; }
+    .panel-start .step { padding: 6px 8px; }
+  }
   @media (max-width: 720px) {
     #tips { display: none; }
     .panel { padding: 24px 20px; }
@@ -327,11 +639,151 @@
     #orders { gap: 6px; }
     #stats { min-width: 150px; padding: 9px 11px; }
   }
+
+  /* ---- 触控模式（body.touch）---- */
+  #touch { position: absolute; inset: 0; display: none; pointer-events: none; }
+  body.touch #touch { display: block; }
+  #touch button { pointer-events: auto; touch-action: none; font-family: inherit; }
+  #stick-wrap {
+    position: absolute; left: max(20px, env(safe-area-inset-left));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    width: 132px; height: 132px; pointer-events: auto; touch-action: none;
+  }
+  #stick-base {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: rgba(28, 20, 14, 0.5); border: 1px solid rgba(255, 208, 130, 0.35);
+  }
+  #stick-knob {
+    position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px;
+    border-radius: 50%; background: rgba(255, 207, 122, 0.72); border: 1px solid rgba(255, 236, 200, 0.9);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+  #touch-sprint {
+    position: absolute; left: calc(max(20px, env(safe-area-inset-left)) + 148px);
+    bottom: calc(max(20px, env(safe-area-inset-bottom)) + 8px);
+    width: 56px; height: 56px; border-radius: 50%; font-size: 13px;
+    color: var(--gold); background: rgba(35, 24, 17, 0.8);
+    border: 1px solid rgba(255, 208, 130, 0.45);
+  }
+  #touch-sprint.on { background: rgba(240, 176, 74, 0.85); color: #2a1b0f; }
+  #touch-acts {
+    position: absolute; right: max(20px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(3, 56px); gap: 8px;
+    justify-items: center; align-items: center;
+  }
+  .touch-key {
+    width: 56px; height: 56px; border-radius: 50%; font-size: 12px; line-height: 1.15;
+    color: var(--gold); background: rgba(35, 24, 17, 0.82);
+    border: 1px solid rgba(255, 208, 130, 0.45);
+  }
+  .touch-key small { display: block; font-size: 10px; color: #b39a78; }
+  .touch-key.main {
+    width: 78px; height: 78px; font-size: 16px; font-weight: 600;
+    background: rgba(240, 176, 74, 0.88); color: #2a1b0f; border-color: rgba(255, 236, 200, 0.9);
+  }
+  .touch-key.main small { color: #5a3a1c; }
+  .touch-key.wide { width: 78px; }
+  .touch-key:active { filter: brightness(1.25); }
+  #touch-pause {
+    position: absolute; right: max(14px, env(safe-area-inset-right));
+    top: max(14px, env(safe-area-inset-top));
+    width: 44px; height: 44px; border-radius: 10px; font-size: 12px;
+    color: var(--gold); background: rgba(35, 24, 17, 0.82);
+    border: 1px solid rgba(255, 208, 130, 0.45); pointer-events: auto;
+  }
+  body.touch #hud-actions { top: max(66px, calc(env(safe-area-inset-top) + 52px)); }
+  #rotate-hint {
+    position: fixed; inset: 0; z-index: 90; display: none; place-items: center;
+    background: #191310; color: var(--ink); text-align: center; font-size: 15px; line-height: 2;
+  }
+  body.touch.potrait #rotate-hint { display: grid; }
+  #rotate-hint b { display: block; font-size: 20px; color: var(--gold); letter-spacing: 0.1em; }
+  .mode-butts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  .mode-butt {
+    padding: 18px 14px; font: inherit; cursor: pointer; text-align: left;
+    color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px;
+  }
+  .mode-butt:hover { border-color: rgba(255, 208, 130, 0.55); background: rgba(60, 40, 26, 0.9); }
+  .mode-butt b { display: block; font-size: 17px; color: var(--gold); }
+  .mode-butt span { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); line-height: 1.7; }
+  #screen-mode { z-index: 95; }
+  #rotate-hint { padding-bottom: env(safe-area-inset-bottom); }
+  /* 触控模式下把「跳过备料」抬到摇杆上方，免得被压住 */
+  body.touch #btn-skip {
+    left: 50%; bottom: 14px; transform: translateX(-50%);
+    padding: 11px 18px; font-size: 12px;
+  }
+  /* 手机横屏（高度很矮）：缩掉右侧菜品栏、压缩状态卡，把屏幕让给操作区 */
+  @media (max-height: 520px) {
+    body.touch #cookers { display: none; }
+    /* 状态卡压缩：手机上现金/声望/体力只占一小块 */
+    body.touch #stats {
+      min-width: 0; width: 132px; padding: 5px 9px 6px; font-size: 12px;
+      background: rgba(28, 20, 14, 0.72);
+    }
+    body.touch #stats .day-line {
+      font-size: 9px; margin-bottom: 3px; padding-bottom: 3px; letter-spacing: 0.04em;
+    }
+    body.touch #stats .stat-row { font-size: 11px; margin: 2px 0; gap: 8px; }
+    body.touch #stats .stat-row .label { font-size: 10px; letter-spacing: 0.02em; }
+    body.touch #stats .stat-row .val { font-size: 14px; }
+    body.touch #stats #stamina-wrap { height: 4px; margin-top: 4px; }
+    /* 订单：贴左边、状态卡下方竖一条；每张压成一行，三张都完整可见 */
+    body.touch #orders {
+      top: 126px; left: max(12px, env(safe-area-inset-left));
+      transform: none; width: 168px; max-width: 34vw;
+      flex-direction: column; flex-wrap: nowrap; gap: 4px;
+      counter-reset: ticket;
+    }
+    body.touch #orders .ticket {
+      min-width: 0; width: 100%; padding: 4px 7px 4px; font-size: 11px;
+      border-radius: 7px; border-top-width: 3px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
+      counter-increment: ticket;
+    }
+    body.touch #orders .ticket .no { display: none; }
+    body.touch #orders .ticket .lines { flex-direction: row; flex-wrap: wrap; gap: 1px 7px; }
+    body.touch #orders .ticket .lines::before {
+      content: counter(ticket); font-size: 9px; font-weight: 700; color: #9a7a55;
+      align-self: center; min-width: 8px;
+    }
+    body.touch #orders .chip { font-size: 10px; gap: 3px; white-space: nowrap; }
+    body.touch #orders .chip i { width: 6px; height: 6px; }
+    body.touch #orders .chip b { margin-left: 2px; font-size: 10px; }
+    body.touch #orders .pat { margin-top: 3px; height: 3px; }
+    /* 提示条挪到顶部中间，卡在时钟与订单之间 */
+    body.touch #hint {
+      top: 80px; max-width: 46vw; font-size: 11px; padding: 5px 12px;
+    }
+    body.touch #clock-wrap { transform: scale(0.82); transform-origin: top center; }
+    /* 备料信息接在订单下面一列（订单 3 张时刚好接上），不占额外屏幕 */
+    /* 备料信息放在摇杆右边贴底，不压摇杆、也不占屏幕正中 */
+    body.touch #bottom-center {
+      left: calc(max(12px, env(safe-area-inset-left)) + 196px); right: auto;
+      bottom: max(10px, env(safe-area-inset-bottom)); top: auto;
+      transform: none; width: auto; max-width: 38vw;
+      align-items: flex-start; gap: 3px;
+    }
+    body.touch #bottom-center #pantry { font-size: 11px; padding: 3px 9px; }
+    body.touch #bottom-center #dirty { font-size: 11px; }
+    body.touch #bottom-center #hand { font-size: 11px; padding: 3px 11px; }
+    body.touch #bottom-center #prompt {
+      font-size: 11px; min-height: 0; text-align: left; line-height: 1.45;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+    body.touch #stick-wrap { width: 112px; height: 112px; }
+    body.touch #stick-knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+    body.touch #touch-acts { grid-template-columns: repeat(3, 50px); gap: 6px; }
+    body.touch .touch-key { width: 50px; height: 50px; font-size: 11px; }
+    body.touch .touch-key.main { width: 66px; height: 66px; font-size: 14px; }
+    body.touch .touch-key.wide { width: 66px; }
+    body.touch #touch-sprint { left: calc(max(20px, env(safe-area-inset-left)) + 124px); width: 50px; height: 50px; }
+  }
 </style>
 </head>
 <body>
 <div id="app"></div>
-
+<button id="btn-fs" type="button" title="全屏（F11 / 双击画面）">全屏</button>
 <div id="hud">
   <div id="stats" class="card">
     <div class="day-line"><span id="hud-region">巷口早餐</span><span id="hud-day">第 1 天</span></div>
@@ -340,73 +792,91 @@
     <div class="stat-row"><span class="label">体力</span><span class="val" id="stamina-text">100</span></div>
     <div id="stamina-wrap"><div id="stamina-fill"></div></div>
   </div>
-
   <div id="clock-wrap">
     <div id="clock">6:45</div>
     <div id="phase">准备开张</div>
   </div>
-
   <div id="tips" class="card">
     <div><b>WASD</b> 移动 · <b>Shift</b> 冲刺</div>
-    <div><b>E</b> 备餐 / 取餐 / 交付 / 丢垃圾</div>
-    <div><b>空格</b> 跳跃 · <b>1–4</b> 跳舞</div>
+    <div><b>E</b> 互动：食材 / 备餐 / 交付 / 音箱</div>
+    <div><b>Q</b> 投掷 · <b>空格</b> 跳跃 · <b>F</b> 后空翻 · <b>1–5</b> 跳舞（可改键）</div>
+    <div><b>Esc / P</b> 暂停 · <b>F11</b> 全屏</div>
     <div id="menu-tips">豆浆 3 元 · 包子 3 元 · 油条 2 元 · 茶叶蛋 2 元</div>
+    <button id="btn-ach" class="ach-btn" title="查看成就">成就 <b id="ach-badge">0/12</b></button>
   </div>
-
   <div id="hint"></div>
   <div id="orders"></div>
-
+  <div id="cookers"></div>
   <div id="bottom-center">
+    <div id="pantry" class="empty">食材箱 <b>0</b> / 6</div>
+    <div id="dirty">地面干净</div>
     <div id="hand">手上：空手</div>
     <div id="prompt"></div>
   </div>
-
   <button id="btn-skip" class="hidden">跳过备料，直接开门</button>
   <div id="hud-actions"><button id="btn-save" class="hud-btn hidden">存档</button></div>
+  <div id="touch">
+    <div id="stick-wrap"><div id="stick-base"></div><div id="stick-knob"></div></div>
+    <button id="touch-sprint" type="button">跑</button>
+    <div id="touch-acts">
+      <button class="touch-key" type="button" data-act="throw">抛投<small>Q</small></button>
+      <button class="touch-key" type="button" data-act="clean">打扫<small>V</small></button>
+      <button class="touch-key" type="button" data-act="jump">跳<small>空格</small></button>
+      <button class="touch-key" type="button" data-act="backflip">后空翻<small>F</small></button>
+      <button class="touch-key wide" type="button" data-act="dance">跳舞<small>1–5</small></button>
+      <button class="touch-key main" type="button" data-act="interact">互动<small>E</small></button>
+    </div>
+    <button id="touch-pause" type="button">暂停</button>
+  </div>
+  <div id="tutorial" class="hidden">
+    <div class="tut-head"><b id="tut-title">先动起来</b><span id="tut-step">1 / 4</span></div>
+    <p id="tut-text"></p>
+    <div class="tut-foot"><button id="tut-skip" type="button">跳过引导</button></div>
+  </div>
   <div id="toasts"></div>
 </div>
-
+<div id="rotate-hint"><div><b>请横屏</b>把手机横过来，桌子才摆得开。</div></div>
+<div id="screen-mode" class="screen hidden">
+  <div class="panel">
+    <h1>你在用什么设备？</h1>
+    <p class="fine">电脑用 WASD 键盘操作；手机用左下摇杆 + 右下按键。选错了可以在开始页「设置」里重新选。</p>
+    <div class="mode-butts">
+      <button class="mode-butt" id="btn-mode-pc" type="button"><b>电脑</b><span>键盘 WASD 移动 · Shift 冲刺 · E 互动</span></button>
+      <button class="mode-butt" id="btn-mode-touch" type="button"><b>手机 / 触屏</b><span>左下摇杆移动 · 右下一排按键 · 建议横屏</span></button>
+    </div>
+  </div>
+</div>
 <div id="screen-start" class="screen">
   <div class="panel panel-start">
     <div class="start-grid">
       <div class="start-left">
         <div class="logo-tag">HUNAO BREAKFAST · THREE.JS 垂直切片</div>
         <h1 class="logo">胡闹早餐</h1>
-        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.4 · 每天 3 分钟</div>
-        <p id="start-desc">六点四十五，卷帘门拉开。四口锅、一个窗口、一条街的困意——都等着你喂饱。</p>
-        <div class="steps">
-          <div class="step"><b>01 备料</b><span>先做一批</span><em>按 E 开锅</em></div>
-          <div class="step"><b>02 接单</b><span>看窗口</span><em>最多 3 单</em></div>
-          <div class="step"><b>03 出餐</b><span>别让人等</span><em>小费看耐心</em></div>
-        </div>
-        <div class="controls">
-          <div class="ctrl"><span class="key">W A S D</span> 移动</div>
-          <div class="ctrl"><span class="key">Shift</span> 冲刺（消耗体力）</div>
-          <div class="ctrl"><span class="key">E</span> 备餐 / 取餐 / 交付</div>
-          <div class="ctrl"><span class="key">E</span> 在垃圾桶旁丢弃</div>
-          <div class="ctrl"><span class="key">Space</span> 跳跃</div>
-          <div class="ctrl"><span class="key">1 2 3 4</span> 跳舞（再按停下）</div>
-        </div>
-        <div class="actions">
-          <span class="fine">v0.4 · 每天 3 分钟 · 自动存档 + 手动存档</span>
-        </div>
+        <div class="logo-sub" id="start-sub">巷口早餐生存记 · v0.14.0 · 一局 2 / 3 / 5 分钟</div>
       </div>
       <div class="start-right">
         <div class="pane" id="pane-main">
-          <div class="save-row hidden" id="save-row">
+          <div class="char-head"><span>选择店主</span><span class="fine" id="char-note">当前：奶娃</span></div>
+          <div class="chars" id="chars"></div>
+          <div class="menu-list">
+            <button class="menu-item primary" id="btn-start-game"><b>开始游戏</b><span>选摊位、选难度，从头干起</span></button>
+            <button class="menu-item" id="btn-char"><b>角色</b><span>换一位店主，只改外观和台词</span></button>
+            <button class="menu-item" id="btn-settings"><b>设定</b><span>简介、按键、存档、成就、小店升级、操作模式</span></button>
+            <button class="menu-item" id="btn-credits"><b>制作名单</b><span>谁把这摊子支起来的</span></button>
+          </div>
+          <div class="credit-line">制作者：奶蛙</div>
+        </div>
+        <div class="pane hidden" id="pane-pick">
+          <div class="pane-head"><span class="pane-step">继续，还是重开</span><button class="mini" id="btn-pick-back">返回</button></div>
+          <div class="save-row" id="save-row">
             <button class="btn" id="btn-continue">继续上次营业</button>
             <span id="save-meta"></span>
           </div>
-          <div class="menu-list">
-            <button class="menu-item primary" id="btn-new"><b>开始新营业</b><span>先选摊位，再选难度，从头干起</span></button>
-            <button class="menu-item" id="btn-saves"><b>存档管理</b><span>自动存档 + 3 个手动存档：读取或删除</span></button>
+          <div class="actions">
+            <button class="btn ghost" id="btn-new-run">重开新营业</button>
           </div>
-          <div class="goal">
-            每天 3 分钟：30 秒备料、150 秒早高峰。<br />
-            自动存档每天开门写入；营业中随时可以手动存档。
-          </div>
+          <p class="fine">「继续」从上次存档的那一天接着干；「重开」重新选摊位和难度。</p>
         </div>
-
         <div class="pane hidden" id="pane-region">
           <div class="pane-head"><span class="pane-step">1 / 2 · 摊位</span><button class="mini" id="btn-region-back">返回</button></div>
           <div class="region-label">今天摆哪个摊？ <span>同一套后厨、四口锅；不同地区，不同菜单</span></div>
@@ -415,34 +885,150 @@
             <button class="btn" id="btn-region-next">下一步：选难度</button>
           </div>
         </div>
-
         <div class="pane hidden" id="pane-diff">
           <div class="pane-head"><span class="pane-step">2 / 2 · 难度</span><button class="mini" id="btn-diff-back">上一步</button></div>
           <div class="region-label"><span id="diff-region">巷口早餐</span> <span>分级难度会改客人数量、耐心和房租</span></div>
           <div class="diffs" id="diffs"></div>
+          <div class="region-label"><span>一局时长</span> <span>只改早高峰长短，客人数量与耐心不变</span></div>
+          <div class="dur-seg" id="durations" role="group" aria-label="一局时长"></div>
           <div class="goal" id="start-goal"></div>
           <div class="actions">
             <button class="btn" id="btn-start">开张营业</button>
             <span class="fine">自动存档 · 游戏内可手动存档</span>
           </div>
         </div>
-
+        <div class="pane hidden" id="pane-settings">
+          <div class="pane-head"><span class="pane-step">设定</span><button class="mini" id="btn-settings-back">返回</button></div>
+          <div class="set-block">
+            <div class="set-title">简介</div>
+            <p id="start-desc">六点四十五，卷帘门拉开。四口锅、一个窗口、一条街的困意——都等着你喂饱。</p>
+            <div class="steps">
+              <div class="step"><b>01 备料</b><span>先做一批</span><em>按 E 开锅</em></div>
+              <div class="step"><b>02 接单</b><span>看窗口</span><em>最多 3 单</em></div>
+              <div class="step"><b>03 出餐</b><span>别让人等</span><em>小费看耐心</em></div>
+            </div>
+            <div class="controls">
+              <div class="ctrl"><span class="key">W A S D</span> 移动</div>
+              <div class="ctrl"><span class="key">Shift</span> 冲刺（消耗体力）</div>
+              <div class="ctrl"><span class="key">E</span> 互动：食材 / 备餐 / 交付 / 音箱</div>
+              <div class="ctrl"><span class="key">Q</span> 移动中把食物投向垃圾桶</div>
+              <div class="ctrl"><span class="key">Space</span> 跳跃</div>
+              <div class="ctrl"><span class="key">F</span> 后空翻</div>
+              <div class="ctrl"><span class="key">1 2 3 4 5</span> 跳舞（再按停下，可改键）</div>
+              <div class="ctrl"><span class="key">Esc / P</span> 暂停</div>
+            </div>
+          </div>
+          <div class="set-block">
+            <div class="set-title">声音</div>
+            <div class="audio-row" id="start-audio">
+              <button class="audio-toggle" id="music-toggle" type="button" aria-pressed="true">♪ 背景音乐 开</button>
+              <input type="range" id="music-volume" min="0" max="100" step="1" value="45" aria-label="背景音乐音量" />
+              <span class="audio-val" id="music-volume-label">45%</span>
+            </div>
+          </div>
+          <div class="set-block">
+            <div class="set-title">继续营业</div>
+            <div class="actions">
+              <button class="btn ghost hidden" id="btn-continue-settings">继续上次营业</button>
+            </div>
+            <p class="fine" id="continue-note">有自动存档时，这里可以直接续上。</p>
+          </div>
+          <div class="set-block">
+            <div class="set-title">其他</div>
+            <div class="set-list">
+              <button class="set-item" id="btn-keys"><b>按键与操作模式</b><span>跳舞键位改绑 · 电脑 / 手机切换</span></button>
+              <button class="set-item" id="btn-saves"><b>存档管理</b><span>自动存档 + 3 个手动存档：读取或删除</span></button>
+              <button class="set-item" id="btn-shop"><b>小店升级 <em class="coin-badge" id="shop-badge">0 金币</em></b><span>金币买道具、升灶台：按摊位独立</span></button>
+              <button class="set-item" id="btn-ach-menu"><b>成就</b><span>开门大吉、千单老店、豆浆油条 CP：14 项</span></button>
+              <button class="set-item" id="btn-story"><b>背景故事</b><span>奶蛙为什么会在早餐店</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="pane hidden" id="pane-credits">
+          <div class="pane-head"><span class="pane-step">制作名单</span><button class="mini" id="btn-credits-back">返回</button></div>
+          <div class="credits-body">
+            <p class="credits-name">制作者：奶蛙</p>
+          </div>
+        </div>
         <div class="pane hidden" id="pane-saves">
           <div class="pane-head"><span class="pane-step">存档管理</span><button class="mini" id="btn-saves-back">返回</button></div>
           <div class="save-list" id="save-list"></div>
           <p class="fine">自动存档在每天开门时覆盖；手动存档可在营业中按「存档」写入。</p>
         </div>
+        <div class="pane hidden" id="pane-story">
+          <div class="pane-head"><span class="pane-step">背景故事</span><button class="mini" id="btn-story-back">返回</button></div>
+          <div class="story-toolbar">
+            <span class="fine" id="story-status">默认故事</span>
+            <button class="mini" id="btn-story-edit">编辑</button>
+            <button class="mini hidden" id="btn-story-reset">恢复默认</button>
+          </div>
+          <div class="story-body" id="story-body"></div>
+          <textarea id="story-edit" class="hidden" maxlength="4000" spellcheck="false"></textarea>
+          <div class="story-actions hidden" id="story-actions">
+            <button class="btn" id="btn-story-save">保存故事</button>
+            <button class="btn ghost" id="btn-story-cancel">取消</button>
+          </div>
+          <p class="fine">故事只存在这台浏览器的本地存储里，不会上传；随时可以改回默认。</p>
+        </div>
+        <div class="pane hidden" id="pane-keys">
+          <div class="pane-head"><span class="pane-step">按键设置 · 跳舞</span><button class="mini" id="btn-keys-back">返回</button></div>
+          <div class="key-list" id="key-list"></div>
+          <p class="fine" id="key-note">点右边的键位再按任意键即可改绑；Esc 取消。默认是数字键 1–5。</p>
+          <div class="actions">
+            <button class="btn ghost" id="btn-keys-reset">恢复默认 1–5</button>
+          </div>
+          <div class="pane-head" style="margin-top: 18px"><span class="pane-step">操作模式</span><span class="fine" id="mode-note">当前：电脑</span></div>
+          <p class="fine">决定显示虚拟摇杆与触控按键，同时切换画质档位。选错了随时可以在这里重选。</p>
+          <div class="actions">
+            <button class="btn ghost" id="btn-mode-reset">重新选择设备（电脑 / 手机）</button>
+          </div>
+          <div class="pane-head" style="margin-top: 18px"><span class="pane-step">新手引导</span><span class="fine">第 1 天四步</span></div>
+          <p class="fine">移动、开锅、交付、丢垃圾四张卡片。看完或跳过就不再出现。</p>
+          <div class="actions">
+            <button class="btn ghost" id="btn-tut-reset">重看新手引导</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 </div>
-
+<div id="screen-ach" class="screen hidden">
+  <div class="panel panel-ach">
+    <div class="ach-head">
+      <span class="pane-step">成就</span>
+      <button class="mini" id="btn-ach-back">返回</button>
+    </div>
+    <div class="ach-body"><div class="ach-summary" id="ach-summary"></div>
+    <div class="ach-list" id="ach-list"></div></div>
+    <p class="fine">成就进度跨存档、跨地区统计，存在这台浏览器里。在游戏里点右上角「成就」也能随时查看。</p>
+  </div>
+</div>
+<div id="screen-shop" class="screen hidden">
+  <div class="panel panel-shop">
+    <div class="shop-head">
+      <div>
+        <span class="pane-step">小店升级</span>
+        <div class="shop-balance"><b id="shop-coins">金币 0</b><span id="shop-invest">本摊位已投入 0 金币</span></div>
+      </div>
+      <button class="mini" id="shop-back">返回标题</button>
+    </div>
+    <div class="shop-regions" id="shop-region"></div>
+    <div class="shop-tabs">
+      <button class="shop-tab selected" id="shop-tab-items">道具</button>
+      <button class="shop-tab" id="shop-tab-kitchen">厨房</button>
+      <button class="shop-tab" id="shop-tab-skills">技能</button>
+    </div>
+    <div class="shop-body" id="shop-body"></div>
+    <p class="fine">道具与灶台按摊位独立、永久生效；技能与洗点全摊位通用。金币与存档无关，破产也不会清空。</p>
+  </div>
+</div>
 <div id="screen-settle" class="screen hidden">
   <div class="panel">
     <h2 id="settle-title">打烊了</h2>
     <div class="sub" id="settle-sub">今天就这样过去了</div>
     <div class="settle-grid" id="settle-grid"></div>
     <div class="verdict" id="settle-verdict"></div>
+    <div class="ach-inline hidden" id="settle-ach"></div>
     <div class="stars" id="settle-stars"></div>
     <div class="actions" style="margin-top:20px">
       <button class="btn" id="btn-next">进入下一天</button>
@@ -451,7 +1037,6 @@
     </div>
   </div>
 </div>
-
 <div id="screen-save" class="screen hidden">
   <div class="panel panel-save">
     <h2>手动存档</h2>
@@ -463,6 +1048,23 @@
     </div>
   </div>
 </div>
+<div id="screen-pause" class="screen hidden">
+  <div class="panel panel-pause">
+    <h2>暂停</h2>
+    <div class="sub">锅还在火上，客人在门口——先喘口气。</div>
+    <div class="pause-actions">
+      <button class="btn" id="btn-resume">继续营业</button>
+      <button class="btn ghost" id="btn-pause-save">手动存档</button>
+      <button class="btn ghost" id="btn-quit">返回标题</button>
+    </div>
+    <div class="audio-row" id="pause-audio">
+      <button class="audio-toggle" id="pause-music-toggle" type="button" aria-pressed="true">♪ 背景音乐 开</button>
+      <input type="range" id="pause-music-volume" min="0" max="100" step="1" value="45" aria-label="背景音乐音量" />
+      <span class="audio-val" id="pause-music-volume-label">45%</span>
+    </div>
+    <div class="fine pause-tip">Esc / P 继续 · 暂停时计时和客人都不会动</div>
+  </div>
+</div>
 <div id="screen-over" class="screen hidden">
   <div class="panel">
     <h2>撑不住了</h2>
@@ -470,10 +1072,10 @@
     <div class="verdict" id="over-body"></div>
     <div class="actions">
       <button class="btn" id="btn-restart">重新开张</button>
+      <button class="btn ghost" id="btn-over-shop">去小店升级</button>
     </div>
   </div>
 </div>
-
 <script type="module" src="./app.js"></script>
 </body>
 </html>
