@@ -474,7 +474,7 @@
   .save-item .meta { flex: 1; font-size: 12px; color: #d8c3a3; line-height: 1.55; }
   .save-item .meta em { display: block; font-style: normal; font-size: 11px; color: #8f7a5f; }
   .save-item .mini { padding: 4px 10px; }
-  #hud-actions { position: absolute; right: 18px; top: 236px; display: flex; gap: 8px; }
+  #hud-actions { position: absolute; right: 18px; top: 260px; display: flex; gap: 8px; }
   .hud-btn {
     pointer-events: auto; cursor: pointer; padding: 7px 15px; font-size: 12px;
     font-family: inherit; color: var(--gold); background: rgba(35, 24, 17, 0.85);
@@ -799,6 +799,7 @@
   <div id="tips" class="card">
     <div><b>WASD</b> 移动 · <b>Shift</b> 冲刺</div>
     <div><b>E</b> 互动：食材 / 备餐 / 交付 / 音箱</div>
+    <div><b>C</b> 切换近景 / 全景视角</div>
     <div><b>Q</b> 投掷 · <b>空格</b> 跳跃 · <b>F</b> 后空翻 · <b>1–5</b> 跳舞（可改键）</div>
     <div><b>Esc / P</b> 暂停 · <b>F11</b> 全屏</div>
     <div id="menu-tips">豆浆 3 元 · 包子 3 元 · 油条 2 元 · 茶叶蛋 2 元</div>
@@ -814,7 +815,7 @@
     <div id="prompt"></div>
   </div>
   <button id="btn-skip" class="hidden">跳过备料，直接开门</button>
-  <div id="hud-actions"><button id="btn-save" class="hud-btn hidden">存档</button></div>
+  <div id="hud-actions"><button id="btn-view" class="hud-btn" type="button" title="当前：近景视角（早餐店）· 点击或按 C 切换到全景视角">近景视角</button><button id="btn-save" class="hud-btn hidden">存档</button></div>
   <div id="touch">
     <div id="stick-wrap"><div id="stick-base"></div><div id="stick-knob"></div></div>
     <button id="touch-sprint" type="button">跑</button>
